@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#2d3436">
+    <title>A&T Valentine's Final</title>
+    
+    <style>
+        /* === 字体与全局 === */
+        @font-face { 
+            font-family: 'Zpix'; 
+            src: url('https://cdn.jsdelivr.net/gh/SolidZORO/zpix-pixel-font@master/dist/zpix.woff2') format('woff2'); 
+            font-display: swap; 
+        }
+        * { box-sizing: border-box; touch-action: manipulation; -webkit-user-select: none; }
+        body { margin: 0; padding: 0; background: #2d3436; font-family: 'Zpix', monospace; height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+
+        /* === 启动封面 === */
+        #start-cover { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fab1a0; }
+        .blink { animation: blink 1.5s infinite; } @keyframes blink { 50% { opacity: 0; } }
+
+        /* === 机身 === */
+        #tamagotchi-shell { 
+            width: 95vw; max-width: 420px; height: 90vh; max-height: 800px; 
+            background: #fab1a0; border-radius: 45px; position: relative; 
+            border: 6px solid #636e72; border-bottom-width: 14px; 
+            box-shadow: inset 10px 10px 20px rgba(255,255,255,0.4), 0 25px 60px rgba(0,0,0,0.5); 
+            display: flex; flex-direction: column; align-items: center; padding-top: 25px; 
+        }
+        .brand-logo { font-size: 24px; font-weight: bold; color: #fff; letter-spacing: 6px; margin-bottom: 5px; text-shadow: 2px 2px 0 #d63031; font-family: 'Courier New', monospace; }
+        
+        /* === 屏幕区域 (带反光) === */
+        #screen-bezel { 
+            width: 90%; height: 60%; background: #2d3436; border-radius: 20px; padding: 12px; 
+            border: 4px solid #636e72; position: relative; box-shadow: inset 3px 3px 8px #000;
+        }
+        #screen-bezel::before {
+            content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 40%);
+            z-index: 99; pointer-events: none; border-radius: 15px;
+        }
+        
+        /* === 液晶屏 (带扫描线) === */
+        #lcd-screen { 
+            width: 100%; height: 100%; background-color: #a8d5ba; 
+            position: relative; overflow: hidden; border: 3px solid #0f380f; border-radius: 4px;
+            filter: contrast(1.05) brightness(0.95); 
+            image-rendering: pixelated; 
+        }
+        #lcd-screen::after {
+            content: " "; display: block; position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%);
+            background-size: 100% 4px;
+            z-index: 80; pointer-events: none;
+        }
+
+        /* === 游戏图层 === */
+        #bg-layer { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            background-size: cover; background-position: center; opacity: 0.5; 
+            transition: opacity 0.5s; 
+            filter: blur(1.5px) grayscale(0.2) sepia(0.3);
+        }
+        #scene-layer { position: absolute; width:100%; height:100%; top:0; left:0; z-index: 10; transition: opacity 0.5s; }
+        
+        /* === 🚶‍♂️ 角色样式 === */
+        .sprite { 
+            width: 50px; height: 50px; 
+            position: absolute; bottom: 185px; 
+            background-size: contain; background-repeat: no-repeat; background-position: center bottom; 
+            image-rendering: pixelated; 
+            -ms-interpolation-mode: nearest-neighbor;
+            transform: scale(2.0); transform-origin: bottom center;
+            filter: drop-shadow(2px 2px 0px rgba(15,56,15,0.4)); 
+            transition: right 1s linear, left 1s linear; 
+            z-index: 15;
+        }
+        #me { right: -60px; } #partner { left: 20px; opacity: 0; }
+        
+        .walking { animation: walk 0.4s infinite steps(2); } 
+        @keyframes walk { 
+            0%,100%{transform: scale(2.0) translateY(0)} 
+            50%{transform: scale(2.0) translateY(-3px)} 
+        }
+
+        /* 赤柱动画 */
+        .anim-stroll-me { animation: walk 0.4s infinite steps(2), walk-across-l 12s linear infinite; bottom: 185px; }
+        .anim-stroll-p { 
+            animation: walk 0.4s infinite steps(2), walk-across-l 12s linear infinite; 
+            bottom: 185px; margin-left: 45px; 
+        }
+        @keyframes walk-across-l { from { left: -80px; } to { left: 100%; } }
+
+        /* 🔮 扭蛋机 */
+        #gacha-machine { 
+            position: absolute; left: 50%; bottom: 160px; 
+            transform: translateX(-50%) scale(0); 
+            font-size: 110px; color: #0f380f; z-index: 20; 
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); 
+        }
+        .shake { animation: shake 0.5s; } @keyframes shake { 0%{transform:translate(1px,1px)} 20%{transform:translate(-3px,0)} 40%{transform:translate(1px,-1px)} 60%{transform:translate(-3px,1px)} 80%{transform:translate(1px,-2px)} }
+
+        /* === 💬 对话框 === */
+        #dialogue-box { 
+            position: absolute; bottom: 10px; width: 94%; left: 3%; height: 160px; 
+            background: #fff; 
+            border: 4px solid #0f380f; border-radius: 4px;
+            box-shadow: inset -3px -3px 0px #ccc, 4px 4px 0px rgba(0,0,0,0.3);
+            padding: 15px; z-index: 60; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        #text-content { font-size: 15px; color: #0f380f; line-height: 1.6; height: 100px; overflow-y: auto; white-space: pre-wrap; font-weight: bold; }
+        #options-container { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+        
+        .btn-opt { 
+            background: #fff; border: 3px solid #0f380f; color: #0f380f; 
+            padding: 8px 12px; font-size: 13px; font-weight: bold; cursor: pointer; flex-grow: 1; border-radius: 0;
+            box-shadow: inset -2px -2px 0 #ccc, 2px 2px 0 rgba(0,0,0,0.4);
+            font-family: 'Zpix', monospace;
+        }
+        .btn-opt:active { transform: translate(2px, 2px); box-shadow: none; background: #eee; }
+
+        /* 📸 弹窗与回忆层 */
+        #overlay { 
+            position: absolute; top:0; left:0; width:100%; height:100%; 
+            background: rgba(168, 213, 186, 0.95); z-index: 100; 
+            display: none; flex-direction: column; align-items: center; justify-content: center; 
+            text-align: center; 
+        }
+        .gacha-card {
+            background: #fff; border: 4px solid #0f380f; padding: 20px; border-radius: 8px;
+            box-shadow: 8px 8px 0 rgba(0,0,0,0.2); width: 80%;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn { from { transform: scale(0); } to { transform: scale(1); } }
+
+        #memory-layer { position: absolute; top:0; left:0; width:100%; height:100%; background: #a8d5ba; z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .memory-photo { width: 260px; height: 180px; border: 6px solid #fff; margin: 15px; object-fit: cover; transform: rotate(-3deg); box-shadow: 5px 5px 15px rgba(0,0,0,0.3); }
+
+        /* ✨ MVP 结算页 */
+        #share-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #2d3436; z-index: 200; display: none;
+            flex-direction: column; align-items: center; justify-content: center;
+            color: #dfe6e9;
+            background-image: repeating-linear-gradient(45deg, #2d3436 0, #2d3436 10px, #353b48 10px, #353b48 20px);
+        }
+        .polaroid-card {
+            background: #fff; width: 72%; padding: 10px 10px 25px 10px; 
+            transform: rotate(-2deg);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            text-align: center; position: relative;
+            animation: slideUp 1s ease-out;
+            margin-bottom: 15px;
+            background-color: #fdfdfd;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E");
+        }
+        @keyframes slideUp { from { transform: translateY(100vh) rotate(0); } to { transform: translateY(0) rotate(-2deg); } }
+        
+        .polaroid-img { 
+            width: 100%; height: 135px; 
+            object-fit: contain; 
+            background: #f0f0f0; 
+            border: 1px solid #ddd;
+            image-rendering: pixelated; 
+        }
+        .polaroid-text { font-family: 'Courier New', cursive; color: #2d3436; margin-top: 12px; font-weight: bold; font-size: 12px; letter-spacing: 1px; }
+        .sticker { position: absolute; font-size: 35px; filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.2)); }
+        .s-1 { top: -12px; right: -12px; transform: rotate(15deg); }
+        .s-2 { bottom: 5px; left: 5px; font-size: 16px; color: #d63031; font-weight: bold; transform: rotate(-5deg); }
+
+        .final-msg { 
+            font-size: 12px; line-height: 1.8; color: #fff; text-align: center; 
+            width: 90%; opacity: 0.95;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+        
+        /* 🕹️ 控制区 */
+        #controls { display: flex; justify-content: space-between; width: 80%; margin-top: auto; margin-bottom: 40px; }
+        .btn-phys { width: 65px; height: 65px; background: #2d3436; border-radius: 50%; box-shadow: 0 6px 0 #000; border: 2px solid #636e72; position: relative; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #b2bec3; font-weight: bold; font-size: 18px; }
+        .btn-phys:active { transform: translateY(4px); box-shadow: 0 0 0 #000; }
+        .btn-label { position: absolute; bottom: -25px; width: 100%; text-align: center; font-size: 10px; color: #2d3436; letter-spacing: 1px; font-weight: bold; }
+
+        .anim-emoji { position: absolute; font-size: 40px; animation: popUp 1.5s forwards; z-index: 80; pointer-events: none; }
+        @keyframes popUp { 0% { transform: translateY(0) scale(0.5); opacity: 1; } 100% { transform: translateY(-150px) scale(1.5); opacity: 0; } }
+        .heart-burst { position: absolute; font-size: 20px; animation: burst 1s forwards; pointer-events: none; z-index: 95; }
+        @keyframes burst { 0% { transform: translate(0,0) scale(0.5); opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(1.5) rotate(var(--r)); opacity: 0; } }
+    </style>
+</head>
+<body>
+
+<div id="start-cover" onclick="initGame()">
+    <div class="title-pixel">❤ A&T GAME ❤</div>
+    <div style="font-size: 80px; margin: 20px 0;">🎮</div>
+    <div class="blink" style="margin-top:20px; font-size: 16px;">TAP TO START</div>
+</div>
+
+<div id="tamagotchi-shell">
+    <div class="brand-logo">A & T</div>
+    <div id="screen-bezel">
+        <div id="lcd-screen" onclick="handleInput('R')">
+            <div id="bg-layer"></div>
+            
+            <div id="header-ui" onclick="triggerHeartBurst(event)" style="position: absolute; top:10px; left:12px; right:12px; z-index:90; display:flex; justify-content:space-between; font-size:12px; color:#0f380f; border-bottom:2px dashed rgba(15,56,15,0.3); padding-bottom: 5px; cursor: pointer;">
+                <span style="font-weight:bold;">VALENTINE</span>
+                <span>LV.99 <span id="hearts">♥♥♥</span></span>
+            </div>
+
+            <div id="scene-layer">
+                <div id="partner" class="sprite"></div>
+                <div id="me" class="sprite"></div>
+                <div id="gacha-machine">🔮</div>
+            </div>
+            
+            <div id="dialogue-box">
+                <div id="text-content">CONNECTING...</div>
+                <div id="options-container"></div>
+            </div>
+
+            <div id="memory-layer">
+                <div style="font-size:14px; margin-bottom:10px; font-weight:bold;">赤柱 & 淺水灣</div>
+                <img class="memory-photo" src="https://i.postimg.cc/x1pFxKQh/8114299909fc672133a71ef370beb6b1.jpg" style="transform: rotate(-3deg);">
+                <div class="blink" style="margin-top:15px; font-size:12px;">▼ 按繼續鍵返回</div>
+            </div>
+
+            <div id="overlay">
+                <div class="gacha-card">
+                    <div id="reward-icon" style="font-size: 50px; margin-bottom: 10px;">🎁</div>
+                    <div id="reward-title" style="font-size: 18px; font-weight: bold; margin-bottom: 5px; color:#d63031;">TITLE</div>
+                    <img id="reward-img" src="" style="width:120px; height:120px; object-fit:cover; border:2px solid #000; margin:10px auto; display:none;">
+                    <div id="reward-text" style="font-size:14px; color:#555; margin-bottom:15px; font-weight:bold;">text</div>
+                    <button class="btn-opt" onclick="closeGachaPopup()">[ 收下 ]</button>
+                </div>
+            </div>
+
+            <div id="share-screen" onclick="event.stopPropagation()">
+                <div class="polaroid-card">
+                    <div class="sticker s-1">🎀</div>
+                    <img id="final-photo" class="polaroid-img" src="">
+                    <div class="polaroid-text">A & T Valentine's Day</div>
+                    <div class="sticker s-2">Winner!</div>
+                </div>
+                
+                <div class="final-msg">
+                    🏆 戰利品：MUJI 陶瓷香爐<br><br>
+                    希望這個禮物你會喜歡。<br>
+                    我們還要一起過很多個情人節，<br>
+                    可能不是214當天，<br>
+                    但是有你在，每天都是情人節。<br><br>
+                    (截圖留念吧 ✨)
+                </div>
+            </div>
+
+        </div>
+    </div>
+    
+    <div id="controls">
+        <div class="btn-phys" onclick="handleInput('L')">◀<span class="btn-label">BACK</span></div>
+        <div class="btn-phys" onclick="handleInput('M')">♫<span class="btn-label">MUSIC</span></div>
+        <div class="btn-phys" onclick="handleInput('R')">▶<span class="btn-label">OK</span></div>
+    </div>
+</div>
+
+<script>
+    // ============================================
+    // 🎨 素材配置 (已更新Tommy链接并修复GitHub格式)
+    // ============================================
+    const ASSETS = {
+        // 小人A (Antont)
+        partner: 'https://raw.githubusercontent.com/rusxc0416-max/my-pics/main/antont.png',
+        // 小人B (Tommy - 已更新为Revised版本)
+        me: 'https://raw.githubusercontent.com/rusxc0416-max/my-pics/main/tommy%20revised.png',
+        // 合照 (放在结算页)
+        group_photo: 'https://raw.githubusercontent.com/rusxc0416-max/my-pics/main/picture%20togther.png',
+        
+        gift:  'https://i.postimg.cc/d126YCbg/8e3df191c9aaebde8bf4186e7831e621.jpg',  
+        bg_restaurant: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&w=500&q=60',
+        bg_sushi: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&w=500&q=60',
+        bg_park: 'https://images.unsplash.com/photo-1519331379826-f9478558d196?auto=format&w=500&q=60',
+        bg_sea: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&w=500&q=60'
+    };
+
+    const QUIZ_LIST = [
+        { 
+            bg: ASSETS.bg_restaurant, 
+            q: "【Valentine's Memory】\n還記得去年情人節當天，\n我們吃了什麼嗎？", 
+            options: [ 
+                { txt: "蘑界", correct: true, reply: "沒錯！\n那裡的湯底超鮮美～" }, 
+                { txt: "家庭廚房", correct: false, reply: "雖然經常有，\n但是還是沒有那麼勤勞啦。" }, 
+                { txt: "天成", correct: false, reply: "太辣啦！\n吃完要吃小檗鹼。" } 
+            ], 
+            effect: 'eat', special_scene: 'stanley' 
+        },
+        { 
+            bg: ASSETS.bg_sushi, 
+            q: "【Daily Life】\n我們去過最多次的餐廳是？", 
+            options: [ 
+                { txt: "壽司郎", correct: true, reply: "Bingo！\n又是想吃壽司的一天。" }, 
+                { txt: "費大廚", correct: false, reply: "累計次數還不夠多，\n可以成為我們2026年的榜首。" }, 
+                { txt: "博多", correct: false, reply: "博多是唯一一家原價吃\n也願意去吃的廣州拉麵店。" } 
+            ], 
+            effect: 'sushi'
+        },
+        { 
+            bg: ASSETS.bg_park, 
+            q: "【Romance】\n你觉得哪种约会最浪漫？", 
+            options: [ { txt: "公園Citywalk擼貓", correct: true }, { txt: "海邊散步", correct: true } ], 
+            reply: "我也是這麼想的...\n只要和你在一起，\n哪裡都很浪漫。", 
+            effect: 'love'
+        }
+    ];
+
+    const AudioEngine = {
+        ctx: null, isMuted: false, currentOscillators: [],
+        init: function() {
+            if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+        },
+        playMelody: function(notes, tempo=300, wave='sine') {
+            this.stopBGM(); if (this.isMuted) return;
+            let noteIdx = 0;
+            const playNext = () => {
+                if (!this.ctx) return;
+                const note = notes[noteIdx % notes.length];
+                const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+                osc.type = wave; osc.frequency.value = note.f;
+                const now = this.ctx.currentTime;
+                gain.gain.setValueAtTime(0, now);
+                gain.gain.linearRampToValueAtTime(0.05, now + 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + note.d * (tempo/1000));
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(); osc.stop(now + note.d * (tempo/1000) + 0.2);
+                this.currentOscillators.push(osc);
+                noteIdx++;
+                this.timer = setTimeout(playNext, tempo);
+            };
+            playNext();
+        },
+        stopBGM: function() {
+            if (this.timer) clearTimeout(this.timer);
+            this.currentOscillators.forEach(osc => { try{osc.stop()}catch(e){} });
+            this.currentOscillators = [];
+        },
+        themes: {
+            gentle: [{f:329,d:2}, {f:392,d:2}, {f:440,d:4}, {f:392,d:2}, {f:329,d:2}, {f:261,d:4}, {f:293,d:2}, {f:329,d:2}, {f:349,d:4}, {f:329,d:2}, {f:293,d:2}, {f:246,d:4}],
+            victory: [{f:523,d:1}, {f:659,d:1}, {f:783,d:1}, {f:1046,d:4}, {f:523,d:1}, {f:659,d:1}, {f:783,d:1}, {f:1046,d:4}]
+        },
+        tone: function(f, t, d, v=0.1) {
+            if(this.isMuted || !this.ctx) return;
+            const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+            o.type = t; o.frequency.value = f;
+            g.gain.setValueAtTime(v, this.ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + d);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(); o.stop(this.ctx.currentTime + d);
+        },
+        noise: function(d) {
+            if(this.isMuted || !this.ctx) return;
+            const b = this.ctx.createBuffer(1, this.ctx.sampleRate*d, this.ctx.sampleRate);
+            const data = b.getChannelData(0); for(let i=0; i<data.length; i++) data[i] = Math.random()*2-1;
+            const s = this.ctx.createBufferSource(); s.buffer = b;
+            const g = this.ctx.createGain(); g.gain.value = 0.05;
+            g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + d);
+            s.connect(g); g.connect(this.ctx.destination); s.start();
+        },
+        sfx: {
+            click: () => AudioEngine.tone(800, 'square', 0.05),
+            back: () => AudioEngine.tone(300, 'triangle', 0.1),
+            correct: () => { AudioEngine.tone(880, 'sine', 0.1); setTimeout(()=>AudioEngine.tone(1320, 'sine', 0.15), 80); },
+            wrong: () => { AudioEngine.tone(150, 'sawtooth', 0.2); setTimeout(()=>AudioEngine.tone(100, 'sawtooth', 0.2), 150); },
+            eat: () => { AudioEngine.noise(0.1); setTimeout(()=>AudioEngine.noise(0.1), 150); },
+            ocean: () => AudioEngine.noise(2.5),
+            step: () => AudioEngine.noise(0.05),
+            gacha_roll: () => { AudioEngine.tone(100, 'square', 0.05); setTimeout(()=>AudioEngine.tone(120, 'square', 0.05), 80); },
+            pop: () => AudioEngine.tone(600, 'triangle', 0.1),
+            win: () => { [523, 659, 783, 1046, 1318].forEach((f, i) => setTimeout(() => AudioEngine.tone(f, 'triangle', 0.3), i*80)); },
+            type: () => AudioEngine.tone(900, 'square', 0.02, 0.02),
+            cute_pop: () => AudioEngine.tone(1200, 'sine', 0.1, 0.05)
+        }
+    };
+
+    let state = 'INIT'; let qIdx = 0; let hearts = 0; let gachaCount = 0;
+    const els = { bg: document.getElementById('bg-layer'), text: document.getElementById('text-content'), opts: document.getElementById('options-container'), me: document.getElementById('me'), partner: document.getElementById('partner'), machine: document.getElementById('gacha-machine'), hearts: document.getElementById('hearts'), memory: document.getElementById('memory-layer'), scene: document.getElementById('scene-layer'), share: document.getElementById('share-screen'), overlay: document.getElementById('overlay') };
+
+    function handleInput(btn) {
+        if (state === 'INIT') { if(btn==='R') initGame(); return; }
+        if (btn === 'M') { 
+            AudioEngine.isMuted = !AudioEngine.isMuted; 
+            if(AudioEngine.isMuted) AudioEngine.stopBGM(); 
+            else AudioEngine.playMelody(AudioEngine.themes.gentle);
+            return; 
+        }
+        if (btn === 'L') { 
+            AudioEngine.sfx.back();
+            if (state === 'QUIZ_WAIT' && qIdx > 0) { qIdx--; nextStep(); }
+            return;
+        } 
+        if (btn === 'R') { 
+            AudioEngine.sfx.click();
+            if (state === 'MSG_WAIT') nextStep();
+            else if (state === 'REPLY_WAIT') proceedFromReply();
+            else if (state === 'GACHA_READY') playGacha();
+            else if (state === 'GACHA_POPUP') closeGachaPopup();
+            else if (state === 'MEMORY_PLAY') finishMemoryScene();
+            else if (state === 'MEMORY_VIEW') closeMemoryPhoto();
+        }
+    }
+
+    function initGame() {
+        document.getElementById('start-cover').style.display = 'none';
+        AudioEngine.init(); AudioEngine.sfx.correct(); 
+        setTimeout(() => AudioEngine.playMelody(AudioEngine.themes.gentle), 500);
+        
+        els.me.style.backgroundImage = `url('${ASSETS.me}')`; 
+        els.partner.style.backgroundImage = `url('${ASSETS.partner}')`;
+        document.getElementById('final-photo').src = ASSETS.group_photo;
+        
+        startStory();
+    }
+
+    function startStory() {
+        state = 'ANIMATING'; els.text.innerText = "正在定位你的位置..."; changeBg(QUIZ_LIST[0].bg);
+        els.partner.style.opacity = 1; setTimeout(() => { els.me.classList.add('walking'); els.me.style.right = '50px'; setTimeout(() => { els.me.classList.remove('walking'); showMsg("嗨！好久不見。\n準備好開始回憶了嗎？"); }, 2000); }, 800);
+    }
+
+    function nextStep() {
+        if (qIdx < QUIZ_LIST.length) {
+            const cur = QUIZ_LIST[qIdx];
+            if (els.bg.style.backgroundImage.indexOf(cur.bg) === -1) changeBg(cur.bg);
+            els.scene.style.opacity = 1; els.text.innerText = cur.q; els.opts.innerHTML = ''; 
+            cur.options.forEach(o => {
+                const btn = document.createElement('button'); btn.className = 'btn-opt'; btn.innerText = o.txt;
+                btn.onclick = (e) => { e.stopPropagation(); AudioEngine.sfx.click(); checkAns(o, cur); };
+                els.opts.appendChild(btn);
+            });
+            state = 'QUIZ_WAIT';
+        } else { enterGacha(); }
+    }
+
+    function checkAns(opt, data) {
+        els.opts.innerHTML = '';
+        if (opt.correct) {
+            hearts++; els.hearts.innerText = "♥".repeat(hearts);
+            AudioEngine.sfx.correct();
+            if(data.effect === 'eat') { playEmojiEffect(['🍄','🍲','🥢','😋']); AudioEngine.sfx.eat(); }
+            else if(data.effect === 'sushi') { playEmojiEffect(['🍣','🍤','🍵','🍱']); AudioEngine.sfx.eat(); }
+            else if(data.effect === 'love') { playEmojiEffect(['💕','😻','✨']); }
+            showMsg(opt.reply || data.reply, 'REPLY_WAIT');
+        } else {
+            AudioEngine.sfx.wrong(); 
+            showMsg((opt.reply || data.reply_no) + "\n(按繼續鍵重試)", 'MSG_WAIT'); 
+        }
+    }
+
+    function proceedFromReply() {
+        if (QUIZ_LIST[qIdx].special_scene === 'stanley') { playStanleyScene(); } 
+        else { qIdx++; nextStep(); }
+    }
+
+    function playStanleyScene() {
+        state = 'MEMORY_PLAY'; changeBg(ASSETS.bg_sea); AudioEngine.sfx.ocean();
+        els.me.style.opacity = 0; els.partner.style.opacity = 0;
+        const wM = document.createElement('div'); wM.className = 'sprite anim-stroll-me'; wM.style.backgroundImage = `url('${ASSETS.me}')`;
+        const wP = document.createElement('div'); wP.className = 'sprite anim-stroll-p'; wP.style.backgroundImage = `url('${ASSETS.partner}')`;
+        els.scene.appendChild(wM); els.scene.appendChild(wP);
+        playEmojiEffect(['🥧', '🍃', '🌊', '🌬️'], 8000); 
+        const longText = "情人節的那個週末，我們去了赤柱吹風散步。\n\n去吃了海邊的蛋撻，不用排隊的感觉真的好。\n\n然後我們在淺水灣發呆，看著海浪拍打沙灘。\n\n一切都如此美好，時間彷彿靜止在那一刻。\n\n(按繼續鍵查看照片)";
+        showMsg(longText, 'MEMORY_PLAY');
+        // 修复：赤柱回忆结束后，让两人回到屏幕中间站好，而不是藏到屏幕外
+        window.finishMemoryScene = function() { 
+            wM.remove(); wP.remove(); 
+            els.me.style.opacity = 1; els.partner.style.opacity = 1; 
+            els.me.style.right = '60px'; // 主角站在右侧靠中
+            els.partner.style.left = '60px'; // 伴侣站在左侧靠中
+            state = 'MEMORY_VIEW'; els.memory.style.display = 'flex'; 
+        };
+        window.closeMemoryPhoto = function() { els.memory.style.display = 'none'; qIdx++; nextStep(); };
+    }
+
+    function enterGacha() {
+        state = 'ANIMATING'; els.text.innerText = "❤ 心動值已滿！\n神秘裝置出現了..."; els.me.style.opacity = 0; els.partner.style.opacity = 0; changeBg('https://www.transparenttextures.com/patterns/cubes.png');
+        setTimeout(() => { els.machine.style.transform = "translateX(-50%) scale(1.5)"; AudioEngine.sfx.pop(); setTimeout(() => { showMsg("你有 3 次抽獎機會\n按繼續鍵開始！"); setTimeout(() => { state = 'GACHA_READY'; els.opts.innerHTML=""; }, 2000); }, 1000); }, 1000);
+    }
+
+    function playGacha() {
+        if (state !== 'GACHA_READY') return;
+        state = 'GACHA_ANIMATING'; AudioEngine.sfx.gacha_roll();
+        els.machine.classList.add('shake'); els.text.innerText = "抽獎中......";
+        setTimeout(() => {
+            els.machine.classList.remove('shake'); gachaCount++;
+            if (gachaCount < 3) showGachaPopup(false); else showGachaPopup(true);
+        }, 1500);
+    }
+
+    function showGachaPopup(isWin) {
+        state = 'GACHA_POPUP';
+        els.overlay.style.display = 'flex';
+        AudioEngine.sfx.pop();
+        const rIcon = document.getElementById('reward-icon');
+        const rTitle = document.getElementById('reward-title');
+        const rImg = document.getElementById('reward-img');
+        const rText = document.getElementById('reward-text');
+        
+        if (!isWin) {
+            rIcon.innerText = "💨"; rTitle.innerText = "MISS"; rTitle.style.color="#888";
+            rImg.style.display = "none";
+            rText.innerText = `抽到了寂寞...\n(剩餘 ${3-gachaCount} 次機會)`;
+        } else {
+            AudioEngine.sfx.win();
+            rIcon.innerText = "🎉"; rTitle.innerText = "JACKPOT"; rTitle.style.color="#d63031";
+            rImg.style.display = "block"; rImg.src = ASSETS.gift;
+            rText.innerText = "MUJI 陶瓷香爐";
+            setTimeout(() => { els.overlay.style.display = 'none'; showShareScreen(); }, 2500);
+        }
+    }
+
+    window.closeGachaPopup = function() {
+        if (gachaCount >= 3) return; 
+        els.overlay.style.display = 'none';
+        els.text.innerText = "繼續抽獎\n試試手氣！";
+        state = 'GACHA_READY';
+    }
+
+    function showShareScreen() {
+        state = 'END'; AudioEngine.playMelody(AudioEngine.themes.victory, 300);
+        els.share.style.display = 'flex'; playEmojiEffect(['🎉', '💖', '✨'], 5000);
+    }
+
+    function showMsg(txt, nextState) {
+        els.text.innerText = ""; els.text.scrollTop = 0; let i = 0; state = 'TYPING';
+        function type() { if (i < txt.length) { els.text.innerText += txt.charAt(i); i++; els.text.scrollTop = els.text.scrollHeight; if(i%3===0) AudioEngine.sfx.type(); setTimeout(type, 60); } else { els.opts.innerHTML = '<div class="blink" style="font-size:12px; margin-top:5px; color:#0f380f;">▼ 按繼續鍵繼續</div>'; state = nextState || 'MSG_WAIT'; } } type();
+    }
+    
+    function changeBg(url) { els.bg.style.opacity = 0; setTimeout(() => { els.bg.style.backgroundImage = `url('${url}')`; els.bg.style.opacity = 0.5; }, 500); }
+    function playEmojiEffect(emojis, dur=2000) { const int = setInterval(() => { const el = document.createElement('div'); el.innerText = emojis[Math.floor(Math.random()*emojis.length)]; el.className = 'anim-emoji'; el.style.left = (10+Math.random()*80)+'%'; el.style.top = (40+Math.random()*40)+'%'; document.getElementById('lcd-screen').appendChild(el); setTimeout(() => el.remove(), 2000); }, 300); setTimeout(() => clearInterval(int), dur); }
+
+    function triggerHeartBurst(e) {
+        e.stopPropagation(); AudioEngine.sfx.cute_pop();
+        const rect = e.currentTarget.getBoundingClientRect();
+        for(let i=0; i<8; i++) {
+            const el = document.createElement('div'); el.innerHTML = Math.random()>0.5?'💖':'✨'; el.className = 'heart-burst';
+            el.style.left = (e.clientX - rect.left) + 'px'; el.style.top = (e.clientY - rect.top) + 'px';
+            el.style.setProperty('--tx', (Math.random()*100-50)+'px'); el.style.setProperty('--ty', (Math.random()*100-50)+'px'); el.style.setProperty('--r', (Math.random()*360)+'deg');
+            document.getElementById('header-ui').appendChild(el); setTimeout(()=>el.remove(), 1000);
+        }
+    }
+</script>
+</body>
+</html>
